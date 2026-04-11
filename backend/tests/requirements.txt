@@ -1,0 +1,10 @@
+# Test dependencies — install with: pip install -r backend/tests/requirements.txt
+pytest==8.2.2
+pytest-mock==3.14.0
+moto[dynamodb,s3,ses,cognitoidp]==5.0.10
+boto3>=1.34.0
+pydantic==2.7.4
+python-ulid==2.7.0
+
+# Needed to import shared layer without full Lambda deployment
+aws-lambda-powertools[all]==3.27.0

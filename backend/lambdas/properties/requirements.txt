@@ -1,0 +1,7 @@
+# Dependencies provided by the shared Lambda Layer — do not duplicate here.
+# This file is kept for local development / unit test setup.
+# Run: pip install -r requirements.txt
+aws-lambda-powertools[all]==2.43.1
+pydantic==2.7.4
+python-ulid==2.7.0
+boto3>=1.34.0

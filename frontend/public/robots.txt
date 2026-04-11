@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /auth/
+Disallow: /dashboard
+Disallow: /saved
+Disallow: /enquiries
+Disallow: /alerts
+Disallow: /profile
+Disallow: /broker/
+Disallow: /portfolio
+
+Sitemap: https://www.auctionproperties.in/sitemap.xml
