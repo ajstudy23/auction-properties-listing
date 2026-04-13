@@ -3,8 +3,12 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from 'react-query'
 import { Amplify } from 'aws-amplify'
+import { registerSW } from 'virtual:pwa-register'
 import App from './App'
 import './assets/index.css'
+
+// Register Service Worker
+registerSW({ immediate: true })
 
 // Configure AWS Amplify (Cognito)
 Amplify.configure({
