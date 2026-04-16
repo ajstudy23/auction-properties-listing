@@ -30,31 +30,19 @@ class EnquiryRepository:
         return deserialize(item)
 
     def get_by_id(self, enquiry_id: str) -> dict:
-        """Lookup by enquiry_id alone via GSI6 (scan by property) — use sparingly.
-        For most cases, we know the user_id from the token and can do a direct get."""
-        # We store enquiry_id in the item; do a query on GSI7 with begins_with trick
-        # Better: always pass user_id with enquiry_id where possible.
-        # This method is kept for admin lookups where user_id is unknown.
-        resp = self._table.query(
-            IndexName=GSI_ENQUIRY_STATUS,
-            KeyConditionExpression=Key("GSI7PK").eq("ENQUIRY_STATUS#new"),
-            FilterExpression=Attr("enquiry_id").eq(enquiry_id),
-            Limit=1,
-        )
-        # Try other statuses if not found in "new"
-        for status in ("read", "responded", "closed"):
-            if resp.get("Items"):
-                break
+        """Lookup by enquiry_id alone via GSI7 across all status partitions.
+        Limit must NOT be used with FilterExpression — DynamoDB applies Limit
+        before the filter, so Limit=1 would read one arbitrary item and fail to
+        find the target when other enquiries share the same status partition."""
+        for status in ("new", "read", "responded", "closed"):
             resp = self._table.query(
                 IndexName=GSI_ENQUIRY_STATUS,
                 KeyConditionExpression=Key("GSI7PK").eq(f"ENQUIRY_STATUS#{status}"),
                 FilterExpression=Attr("enquiry_id").eq(enquiry_id),
-                Limit=1,
             )
-        items = resp.get("Items", [])
-        if not items:
-            raise NotFoundError(f"Enquiry '{enquiry_id}' not found.")
-        return deserialize(items[0])
+            if resp.get("Items"):
+                return deserialize(resp["Items"][0])
+        raise NotFoundError(f"Enquiry '{enquiry_id}' not found.")
 
     def update_status(
         self,

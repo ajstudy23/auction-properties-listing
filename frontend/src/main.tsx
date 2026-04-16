@@ -25,13 +25,14 @@ Amplify.configure({
   },
 })
 
-const queryClient = new QueryClient({
+export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 60_000,       // 1 minute
-      cacheTime: 5 * 60_000,   // 5 minutes
+      staleTime: 0,             // always stale — refetch on every mount/focus
+      cacheTime: 5 * 60_000,   // keep in memory 5 min to avoid loading flicker
       retry: 1,
-      refetchOnWindowFocus: false,
+      refetchOnWindowFocus: true,   // refresh when user returns to the tab
+      refetchOnMount: true,         // refresh when navigating back to a page
     },
   },
 })

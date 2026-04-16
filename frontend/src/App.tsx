@@ -28,6 +28,7 @@ import AdminEnquiriesPage from '@/pages/admin/AdminEnquiriesPage'
 import AdminUsersPage from '@/pages/admin/AdminUsersPage'
 import AdminFeatureFlagsPage from '@/pages/admin/AdminFeatureFlagsPage'
 import AdminPropertyFormPage from '@/pages/admin/AdminPropertyFormPage'
+import AdminPropertyDetailPage from '@/pages/admin/AdminPropertyDetailPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import AboutPage from '@/pages/AboutPage'
 import HowItWorksPage from '@/pages/HowItWorksPage'
@@ -94,8 +95,9 @@ export default function App() {
         <Route element={<AdminLayout />}>
           <Route path="/admin"                   element={<AdminDashboardPage />} />
           <Route path="/admin/properties"           element={<AdminPropertiesPage />} />
-          <Route path="/admin/properties/new"    element={<AdminPropertyFormPage />} />
-          <Route path="/admin/properties/:id/edit" element={<AdminPropertyFormPage />} />
+          <Route path="/admin/properties/new"       element={<AdminPropertyFormPage />} />
+          <Route path="/admin/properties/:id/edit"  element={<AdminPropertyFormPage />} />
+          <Route path="/admin/properties/:id"        element={<AdminPropertyDetailPage />} />
           <Route path="/admin/submissions"       element={<AdminSubmissionsPage />} />
           <Route path="/admin/enquiries"         element={<AdminEnquiriesPage />} />
           <Route path="/admin/users"             element={<AdminUsersPage />} />

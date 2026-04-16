@@ -4,6 +4,7 @@
  */
 import { create } from 'zustand'
 import { fetchAuthSession, getCurrentUser, signOut as amplifySignOut } from 'aws-amplify/auth'
+import { queryClient } from '../main'
 
 export type UserRole = 'RETAIL_BUYER' | 'BROKER' | 'INVESTOR' | 'ADMIN' | 'SUPER_ADMIN'
 
@@ -41,10 +42,19 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const rawGroups = (claims['cognito:groups'] ?? []) as string[]
       const role: UserRole = ROLE_PRECEDENCE.find((r) => rawGroups.includes(r)) ?? 'RETAIL_BUYER'
 
+      const prevUserId = get().user?.userId
+      const newUserId  = cognitoUser.userId
+
+      // If a different user is now authenticated, clear the entire query cache
+      // so user A's saved properties / enquiries never bleed into user B's session.
+      if (prevUserId && prevUserId !== newUserId) {
+        queryClient.clear()
+      }
+
       set({
         isAuthenticated: true,
         user: {
-          userId: cognitoUser.userId,
+          userId: newUserId,
           email:  (claims['email'] as string) ?? '',
           name:   (claims['name'] as string) ?? '',
           role,
@@ -58,6 +68,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   signOut: async () => {
     await amplifySignOut()
+    // Clear all cached query data so the next user gets a clean slate
+    queryClient.clear()
     set({ isAuthenticated: false, user: null })
   },
 
