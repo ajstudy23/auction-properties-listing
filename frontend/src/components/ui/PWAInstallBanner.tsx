@@ -41,7 +41,7 @@ export default function PWAInstallBanner() {
 
     // Wait for the user to respond to the prompt
     const { outcome } = await deferredPrompt.userChoice;
-    console.log(`User response to the install prompt: ${outcome}`);
+    void outcome;
 
     // We've used the prompt, and can't use it again, throw it away
     setDeferredPrompt(null);
@@ -55,7 +55,7 @@ export default function PWAInstallBanner() {
   if (!isVisible) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-96 z-50 animate-in fade-in slide-in-from-bottom-4 duration-300">
+    <div className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-96 z-50 animate-slide-up">
       <div className="bg-blue-900 text-white rounded-xl shadow-2xl p-4 flex items-center gap-4 border border-blue-800">
         <div className="bg-blue-800 p-2 rounded-lg">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-smartphone">
@@ -70,8 +70,7 @@ export default function PWAInstallBanner() {
         <div className="flex flex-col gap-1">
           <button 
             onClick={handleInstallClick}
-            className="bg-gold-500 hover:bg-gold-600 text-blue-900 text-xs font-bold py-1.5 px-3 rounded-md transition-colors whitespace-nowrap"
-            style={{ backgroundColor: '#eab308' }} // Hardcoded gold color just in case
+            className="bg-yellow-400 hover:bg-yellow-500 text-blue-900 text-xs font-bold py-1.5 px-3 rounded-md transition-colors whitespace-nowrap"
           >
             Install Now
           </button>

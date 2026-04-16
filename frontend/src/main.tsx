@@ -8,7 +8,7 @@ import App from './App'
 import './assets/index.css'
 
 // Register Service Worker
-registerSW({ immediate: true })
+registerSW({ immediate: false })
 
 // Configure AWS Amplify (Cognito)
 Amplify.configure({
