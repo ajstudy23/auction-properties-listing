@@ -70,7 +70,7 @@ export default function PWAInstallBanner() {
         <div className="flex flex-col gap-1">
           <button 
             onClick={handleInstallClick}
-            className="bg-yellow-400 hover:bg-yellow-500 text-blue-900 text-xs font-bold py-1.5 px-3 rounded-md transition-colors whitespace-nowrap"
+            className="bg-gold-400 hover:bg-gold-500 text-blue-900 text-xs font-bold py-1.5 px-3 rounded-md transition-colors whitespace-nowrap"
           >
             Install Now
           </button>
