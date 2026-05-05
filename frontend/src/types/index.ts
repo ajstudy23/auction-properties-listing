@@ -32,7 +32,7 @@ export interface Property {
   contact_person?:      string
   contact_phone?:       string
   drt_case_ref?:        string
-  address:              string
+  address?:             string  // server omits this for non-admin viewers
   pincode:              string
   city:                 string
   city_slug:            string
@@ -42,6 +42,8 @@ export interface Property {
   longitude?:           number
   reserve_price:        number
   emd_amount?:          number
+  market_price?:        number
+  expected_monthly_rent?: number
   auction_date:         string
   auction_time?:        string
   auction_mode:         AuctionMode

@@ -87,6 +87,8 @@ const schema = z.object({
   state_code:     z.string().min(2),
   reserve_price:  z.number({ invalid_type_error: 'Enter reserve price' }).positive(),
   emd_amount:     z.preprocess((v) => (v == null || v === '' ? undefined : v), z.number().optional()),
+  market_price:           z.preprocess((v) => (v == null || v === '' ? undefined : v), z.number().positive().optional()),
+  expected_monthly_rent:  z.preprocess((v) => (v == null || v === '' ? undefined : v), z.number().positive().optional()),
   auction_date:   z.string().min(1, 'Auction date is required'),
   auction_time:   z.string().optional(),
   auction_mode:   z.enum(['physical', 'online', 'sarfaesi']),
@@ -112,6 +114,14 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
 function FieldError({ msg }: { msg?: string }) {
   if (!msg) return null
   return <p className="mt-1 text-xs text-red-600">{msg}</p>
+}
+
+function BrokerYieldHint({ marketPrice, rent }: { marketPrice?: number; rent?: number }) {
+  if (!marketPrice || !rent || marketPrice <= 0 || rent <= 0) {
+    return <p className="mt-1 text-xs text-slate-400">Approx yield is auto-computed when both fields are filled</p>
+  }
+  const yieldPct = (rent * 12 / marketPrice) * 100
+  return <p className="mt-1 text-xs text-emerald-600 font-medium">Approx annual yield: {yieldPct.toFixed(2)}%</p>
 }
 
 function DerivedField({ label, value }: { label: string; value: string }) {
@@ -185,6 +195,8 @@ export default function SubmitPropertyPage() {
       state_code:     (d.state_code as string)     ?? '',
       reserve_price:  (d.reserve_price as number)  ?? undefined,
       emd_amount:     (d.emd_amount as number)     ?? undefined,
+      market_price:            (d.market_price as number)            ?? undefined,
+      expected_monthly_rent:   (d.expected_monthly_rent as number)   ?? undefined,
       auction_date:   (d.auction_date as string)   ?? '',
       auction_time:   (d.auction_time as string)   ?? '',
       auction_mode:   (d.auction_mode as FormData['auction_mode']) ?? 'physical',
@@ -518,6 +530,38 @@ export default function SubmitPropertyPage() {
                   {...form.register('emd_amount', { valueAsNumber: true })}
                 />
               </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="label">Market Price (₹) <span className="text-slate-400 font-normal">(optional)</span></label>
+              <div className="relative">
+                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400 text-sm">₹</span>
+                <input
+                  className="input pl-7"
+                  type="number"
+                  placeholder="6500000"
+                  {...form.register('market_price', { valueAsNumber: true })}
+                />
+              </div>
+              <p className="mt-1 text-xs text-slate-400">Estimated open-market value, used to compute approximate yield</p>
+            </div>
+            <div>
+              <label className="label">Expected Monthly Rent (₹) <span className="text-slate-400 font-normal">(optional)</span></label>
+              <div className="relative">
+                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400 text-sm">₹</span>
+                <input
+                  className="input pl-7"
+                  type="number"
+                  placeholder="25000"
+                  {...form.register('expected_monthly_rent', { valueAsNumber: true })}
+                />
+              </div>
+              <BrokerYieldHint
+                marketPrice={form.watch('market_price') as number | undefined}
+                rent={form.watch('expected_monthly_rent') as number | undefined}
+              />
             </div>
           </div>
 

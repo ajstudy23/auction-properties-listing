@@ -6,7 +6,7 @@ export default function ContactPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-10">
         {[
-          { icon: '📧', title: 'Email', detail: 'hello@auctionproperties.in', sub: 'We respond within 24 hours' },
+          { icon: '📧', title: 'Email', detail: 'hello@primeauctionadvisory.com', sub: 'We respond within 24 hours' },
           { icon: '🕐', title: 'Support Hours', detail: 'Mon – Sat', sub: '10 AM – 6 PM IST' },
         ].map(({ icon, title, detail, sub }) => (
           <div key={title} className="card p-5 flex gap-4 items-start">

@@ -65,3 +65,15 @@ variable "enable_waf" {
   type        = bool
   default     = true
 }
+
+variable "route53_zone_id" {
+  description = "Route 53 public hosted zone ID for var.domain_name. Empty = skip ACM/aliases (use *.cloudfront.net default URL)."
+  type        = string
+  default     = ""
+}
+
+variable "cognito_email_via_ses" {
+  description = "Send Cognito verification/password-reset emails via SES (custom From address). Requires SES production access. When false, Cognito's default sender is used (50/day limit, generic From)."
+  type        = bool
+  default     = false
+}

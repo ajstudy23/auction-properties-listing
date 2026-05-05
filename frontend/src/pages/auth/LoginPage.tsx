@@ -113,7 +113,7 @@ export default function LoginPage() {
               <Building2 className="h-4 w-4 text-white" />
             </div>
             <span className="font-bold text-gray-900 text-sm">
-              Auction<span className="text-primary">Properties</span><span className="text-gray-400 font-normal">.in</span>
+              Prime<span className="text-primary">Auction</span>Advisory
             </span>
           </Link>
           <div className="flex items-center gap-2">

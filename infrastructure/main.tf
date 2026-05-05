@@ -24,13 +24,13 @@ module "ses" {
 # ── IAM ───────────────────────────────────────────────────────────────────────
 
 module "iam" {
-  source                    = "./modules/iam"
-  prefix                    = local.prefix
-  dynamodb_table_arn        = module.dynamodb.table_arn
-  media_bucket_arn          = module.s3.media_bucket_arn
-  ssm_prefix                = local.ssm_prefix
-  ses_arn                   = module.ses.domain_identity_arn
-  cognito_sms_external_id   = "${local.prefix}-cognito-sms"
+  source                  = "./modules/iam"
+  prefix                  = local.prefix
+  dynamodb_table_arn      = module.dynamodb.table_arn
+  media_bucket_arn        = module.s3.media_bucket_arn
+  ssm_prefix              = local.ssm_prefix
+  ses_arn                 = module.ses.domain_identity_arn
+  cognito_sms_external_id = "${local.prefix}-cognito-sms"
 }
 
 # ── Lambda Layer ──────────────────────────────────────────────────────────────
@@ -58,16 +58,16 @@ resource "aws_lambda_layer_version" "shared" {
 
 locals {
   shared_env = {
-    DYNAMODB_TABLE    = module.dynamodb.table_name
-    MEDIA_BUCKET      = module.s3.media_bucket_name
-    MEDIA_CDN_DOMAIN  = module.cloudfront.media_distribution_domain
-    SES_FROM_EMAIL    = var.ses_from_email
-    ALERT_EMAIL       = var.alert_email
-    ENV               = var.env
-    LOG_LEVEL         = var.env == "prod" ? "WARNING" : "DEBUG"
+    DYNAMODB_TABLE               = module.dynamodb.table_name
+    MEDIA_BUCKET                 = module.s3.media_bucket_name
+    MEDIA_CDN_DOMAIN             = local.use_custom_domain ? "cdn.${var.domain_name}" : module.cloudfront.media_distribution_domain
+    SES_FROM_EMAIL               = var.ses_from_email
+    ALERT_EMAIL                  = var.alert_email
+    ENV                          = var.env
+    LOG_LEVEL                    = var.env == "prod" ? "WARNING" : "DEBUG"
     POWERTOOLS_SERVICE_NAME      = var.project_name
     POWERTOOLS_METRICS_NAMESPACE = var.project_name
-    CORS_ORIGIN       = var.env == "prod" ? "https://www.${var.domain_name}" : "https://${module.cloudfront.frontend_distribution_domain}"
+    CORS_ORIGIN                  = local.use_custom_domain ? "https://www.${var.domain_name}" : "https://${module.cloudfront.frontend_distribution_domain}"
   }
 }
 
@@ -136,7 +136,7 @@ module "lambda_admin" {
   layers        = [aws_lambda_layer_version.shared.arn]
   memory_size   = 256
   timeout       = 20
-  environment   = merge(local.shared_env, {
+  environment = merge(local.shared_env, {
     COGNITO_USER_POOL_ID = module.cognito.user_pool_id
   })
   runtime       = var.lambda_runtime
@@ -152,7 +152,7 @@ module "lambda_post_confirmation" {
   layers        = [aws_lambda_layer_version.shared.arn]
   memory_size   = 128
   timeout       = 10
-  environment   = {
+  environment = {
     DYNAMODB_TABLE          = module.dynamodb.table_name
     ENV                     = var.env
     LOG_LEVEL               = "INFO"
@@ -171,10 +171,10 @@ module "lambda_ses_bounce" {
   layers        = [aws_lambda_layer_version.shared.arn]
   memory_size   = 128
   timeout       = 10
-  environment   = {
-    DYNAMODB_TABLE  = module.dynamodb.table_name
-    ENV             = var.env
-    LOG_LEVEL       = "INFO"
+  environment = {
+    DYNAMODB_TABLE          = module.dynamodb.table_name
+    ENV                     = var.env
+    LOG_LEVEL               = "INFO"
     POWERTOOLS_SERVICE_NAME = "${var.project_name}-ses-bounce"
   }
   runtime       = var.lambda_runtime
@@ -190,9 +190,9 @@ module "lambda_custom_auth" {
   layers        = [aws_lambda_layer_version.shared.arn]
   memory_size   = 128
   timeout       = 5
-  environment   = {
-    ENV       = var.env
-    LOG_LEVEL = "INFO"
+  environment = {
+    ENV                     = var.env
+    LOG_LEVEL               = "INFO"
     POWERTOOLS_SERVICE_NAME = "${var.project_name}-custom-auth"
   }
   runtime       = var.lambda_runtime
@@ -204,16 +204,17 @@ module "lambda_custom_auth" {
 module "cognito" {
   source = "./modules/cognito"
 
-  prefix                         = local.prefix
-  domain_name                    = var.domain_name
-  ses_from_email                 = var.ses_from_email
-  ses_source_arn                 = module.ses.domain_identity_arn
-  google_oauth_client_id         = var.google_oauth_client_id
-  google_oauth_client_secret     = var.google_oauth_client_secret
-  post_confirmation_lambda_arn   = module.lambda_post_confirmation.function_arn
-  custom_auth_lambda_arn         = module.lambda_custom_auth.function_arn
-  cognito_sms_role_arn           = module.iam.cognito_sms_role_arn
-  env                            = var.env
+  prefix                       = local.prefix
+  domain_name                  = var.domain_name
+  ses_from_email               = var.ses_from_email
+  ses_source_arn               = module.ses.domain_identity_arn
+  google_oauth_client_id       = var.google_oauth_client_id
+  google_oauth_client_secret   = var.google_oauth_client_secret
+  post_confirmation_lambda_arn = module.lambda_post_confirmation.function_arn
+  custom_auth_lambda_arn       = module.lambda_custom_auth.function_arn
+  cognito_sms_role_arn         = module.iam.cognito_sms_role_arn
+  env                          = var.env
+  use_ses_for_email            = var.cognito_email_via_ses
 }
 
 # Allow Cognito to invoke trigger Lambdas
@@ -238,13 +239,18 @@ resource "aws_lambda_permission" "cognito_custom_auth_define" {
 module "cloudfront" {
   source = "./modules/cloudfront"
 
-  prefix                         = local.prefix
-  frontend_bucket_id             = module.s3.frontend_bucket_id
+  prefix                          = local.prefix
+  frontend_bucket_id              = module.s3.frontend_bucket_id
   frontend_bucket_regional_domain = module.s3.frontend_bucket_regional_domain
-  media_bucket_id                = module.s3.media_bucket_id
-  media_bucket_regional_domain   = module.s3.media_bucket_regional_domain
-  domain_name                    = var.domain_name
-  enable_waf                     = var.enable_waf
+  media_bucket_id                 = module.s3.media_bucket_id
+  media_bucket_regional_domain    = module.s3.media_bucket_regional_domain
+  domain_name                     = var.domain_name
+  enable_waf                      = var.enable_waf
+
+  frontend_aliases             = local.frontend_aliases
+  media_aliases                = local.media_aliases
+  frontend_acm_certificate_arn = local.use_custom_domain ? aws_acm_certificate_validation.frontend[0].certificate_arn : ""
+  media_acm_certificate_arn    = local.use_custom_domain ? aws_acm_certificate_validation.media[0].certificate_arn : ""
 
   providers = {
     aws.us_east_1 = aws.us_east_1
@@ -256,11 +262,11 @@ module "cloudfront" {
 module "api_gateway" {
   source = "./modules/api_gateway"
 
-  prefix               = local.prefix
-  env                  = var.env
+  prefix                = local.prefix
+  env                   = var.env
   cognito_user_pool_arn = module.cognito.user_pool_arn
-  domain_name          = var.domain_name
-  log_retention        = var.lambda_log_retention_days
+  domain_name           = var.domain_name
+  log_retention         = var.lambda_log_retention_days
 
   lambda_integrations = {
     properties  = module.lambda_properties.invoke_arn
@@ -296,16 +302,16 @@ resource "aws_lambda_permission" "apigw" {
 
 resource "aws_ssm_parameter" "config" {
   for_each = {
-    "cognito/user-pool-id"     = module.cognito.user_pool_id
-    "cognito/app-client-id"    = module.cognito.user_pool_client_id
-    "dynamodb/table-name"      = module.dynamodb.table_name
-    "s3/media-bucket-name"     = module.s3.media_bucket_name
-    "s3/frontend-bucket-name"  = module.s3.frontend_bucket_name
-    "cloudfront/media-domain"  = module.cloudfront.media_distribution_domain
+    "cognito/user-pool-id"       = module.cognito.user_pool_id
+    "cognito/app-client-id"      = module.cognito.user_pool_client_id
+    "dynamodb/table-name"        = module.dynamodb.table_name
+    "s3/media-bucket-name"       = module.s3.media_bucket_name
+    "s3/frontend-bucket-name"    = module.s3.frontend_bucket_name
+    "cloudfront/media-domain"    = module.cloudfront.media_distribution_domain
     "cloudfront/frontend-domain" = module.cloudfront.frontend_distribution_domain
-    "ses/from-address"         = var.ses_from_email
-    "ses/alert-address"        = var.alert_email
-    "api/gateway-url"          = module.api_gateway.invoke_url
+    "ses/from-address"           = var.ses_from_email
+    "ses/alert-address"          = var.alert_email
+    "api/gateway-url"            = module.api_gateway.invoke_url
   }
 
   name  = "${local.ssm_prefix}/${each.key}"

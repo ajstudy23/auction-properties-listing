@@ -47,3 +47,4 @@ Thumbs.db
 *.key
 secrets.tfvars
 *secrets*.tfvars
+.env.creds

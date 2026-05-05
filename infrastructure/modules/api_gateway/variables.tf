@@ -1,7 +1,7 @@
-variable "prefix"               { type = string }
-variable "env"                  { type = string }
+variable "prefix" { type = string }
+variable "env" { type = string }
 variable "cognito_user_pool_arn" { type = string }
-variable "domain_name"          { type = string }
+variable "domain_name" { type = string }
 variable "log_retention" {
   type    = number
   default = 30

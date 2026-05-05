@@ -77,9 +77,8 @@ export default function Navbar() {
             {/* Wordmark */}
             <div className="leading-none">
               <span className="font-bold text-ink-900 text-[18px] tracking-tight">
-                Auction<span className="text-primary">Properties</span>
+                Prime<span className="text-primary">Auction</span>Advisory
               </span>
-              <span className="hidden sm:inline text-ink-300 font-normal text-sm">.in</span>
             </div>
           </Link>
 

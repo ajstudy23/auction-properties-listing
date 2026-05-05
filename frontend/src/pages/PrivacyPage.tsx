@@ -33,7 +33,7 @@ export default function PrivacyPage() {
 
         <section>
           <h2 className="text-base font-bold text-gray-900 mb-2">5. Your Rights</h2>
-          <p>Under applicable Indian data protection laws, you have the right to access, correct, or delete your personal data. Contact us at <a href="mailto:hello@auctionproperties.in" className="text-primary hover:underline">hello@auctionproperties.in</a> to exercise these rights.</p>
+          <p>Under applicable Indian data protection laws, you have the right to access, correct, or delete your personal data. Contact us at <a href="mailto:hello@primeauctionadvisory.com" className="text-primary hover:underline">hello@primeauctionadvisory.com</a> to exercise these rights.</p>
         </section>
 
         <section>
@@ -43,7 +43,7 @@ export default function PrivacyPage() {
 
         <section>
           <h2 className="text-base font-bold text-gray-900 mb-2">7. Contact</h2>
-          <p>For privacy-related enquiries, contact <a href="mailto:hello@auctionproperties.in" className="text-primary hover:underline">hello@auctionproperties.in</a>.</p>
+          <p>For privacy-related enquiries, contact <a href="mailto:hello@primeauctionadvisory.com" className="text-primary hover:underline">hello@primeauctionadvisory.com</a>.</p>
         </section>
       </div>
     </div>

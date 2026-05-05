@@ -298,7 +298,7 @@ class AdminService:
             **gsi4(PropertyStatus.ACTIVE, auction_date_str, property_id),
         }
 
-        for field in ("reserve_price", "emd_amount", "area_sqft"):
+        for field in ("reserve_price", "emd_amount", "market_price", "expected_monthly_rent", "area_sqft"):
             if item.get(field) is not None:
                 item[field] = to_decimal(item[field])
 

@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(terraform fmt *)",
+      "Bash(AWS_PROFILE=paa terraform validate)",
+      "Bash(AWS_PROFILE=paa terraform init -reconfigure -backend-config=\"bucket=auction-properties-tf-state-981861585198\" -backend-config=\"key=prod/terraform.tfstate\" -backend-config=\"region=ap-south-1\")",
+      "Bash(AWS_PROFILE=paa aws cognito-idp list-users --user-pool-id ap-south-1_WcFFhri7M --region ap-south-1 --filter 'email = \"ajumnaniuk@gmail.com\"' --query 'Users[].{Username:Username,Email:Attributes[?Name==`email`]|[0].Value,Status:UserStatus,Enabled:Enabled}' --output json)",
+      "Bash(AWS_PROFILE=paa aws cognito-idp list-users --user-pool-id ap-south-1_WcFFhri7M --region ap-south-1 --filter 'email = \"ajumnani@gmail.com\"' --query 'Users[].{Username:Username,Email:Attributes[?Name==`email`]|[0].Value,Status:UserStatus,Enabled:Enabled}' --output json)",
+      "Bash(AWS_PROFILE=paa aws cognito-idp admin-list-groups-for-user --user-pool-id ap-south-1_WcFFhri7M --region ap-south-1 --username f1b36d7a-60e1-703e-add7-b9ddfb71e07e --query 'Groups[].GroupName' --output json)",
+      "Bash(AWS_PROFILE=paa aws cognito-idp admin-list-groups-for-user --user-pool-id ap-south-1_WcFFhri7M --region ap-south-1 --username d1532dda-b061-7020-24b5-563d8e64a883 --query 'Groups[].GroupName' --output json)",
+      "Bash(AWS_PROFILE=paa aws cognito-idp admin-add-user-to-group --user-pool-id ap-south-1_WcFFhri7M --region ap-south-1 --username f1b36d7a-60e1-703e-add7-b9ddfb71e07e --group-name SUPER_ADMIN)",
+      "Bash(AWS_PROFILE=paa aws cognito-idp admin-remove-user-from-group --user-pool-id ap-south-1_WcFFhri7M --region ap-south-1 --username f1b36d7a-60e1-703e-add7-b9ddfb71e07e --group-name RETAIL_BUYER)",
+      "Bash(AWS_PROFILE=paa aws cognito-idp admin-add-user-to-group --user-pool-id ap-south-1_WcFFhri7M --region ap-south-1 --username d1532dda-b061-7020-24b5-563d8e64a883 --group-name ADMIN)",
+      "Bash(AWS_PROFILE=paa aws cognito-idp admin-remove-user-from-group --user-pool-id ap-south-1_WcFFhri7M --region ap-south-1 --username d1532dda-b061-7020-24b5-563d8e64a883 --group-name RETAIL_BUYER)",
+      "Read(//Users/admin/projects/repos/**)",
+      "Bash(curl -sI https://primeauctionadvisory.com/)",
+      "Bash(curl -sI 'https://primeauctionadvisory.com/properties/test?foo=bar')",
+      "Bash(curl -sIv https://primeauctionadvisory.com/)",
+      "Bash(curl -sI https://primeauctionadvisory.com/index.html)",
+      "Bash(curl -sI https://primeauctionadvisory.com/foo)",
+      "Bash(grep -rn \"AuctionProperties\\\\.in\\\\|AuctionProperties$\" frontend/src/components/layout/)",
+      "Bash(echo \"---exit=$?---\")"
+    ]
+  }
+}

@@ -84,11 +84,14 @@ resource "aws_cloudfront_origin_access_control" "media" {
 # ── Frontend Distribution ─────────────────────────────────────────────────────
 
 resource "aws_cloudfront_distribution" "frontend" {
-  enabled             = true
-  is_ipv6_enabled     = true
-  default_root_object = "index.html"
-  comment             = "${var.prefix} React SPA"
-  price_class         = "PriceClass_All"
+  enabled         = true
+  is_ipv6_enabled = true
+  # No default_root_object — CloudFront skips viewer-request functions for the
+  # default root object, which would let the apex / bypass our www redirect.
+  # The spa_rewrite function rewrites '/' → '/index.html' itself.
+  comment     = "${var.prefix} React SPA"
+  price_class = "PriceClass_All"
+  aliases     = var.frontend_aliases
 
   web_acl_id = var.enable_waf ? aws_wafv2_web_acl.frontend[0].arn : null
 
@@ -148,29 +151,52 @@ resource "aws_cloudfront_distribution" "frontend" {
   }
 
   viewer_certificate {
-    cloudfront_default_certificate = true
-    # For custom domain, replace with:
-    # acm_certificate_arn      = var.acm_certificate_arn
-    # ssl_support_method       = "sni-only"
-    # minimum_protocol_version = "TLSv1.2_2021"
+    cloudfront_default_certificate = var.frontend_acm_certificate_arn == ""
+    acm_certificate_arn            = var.frontend_acm_certificate_arn != "" ? var.frontend_acm_certificate_arn : null
+    ssl_support_method             = var.frontend_acm_certificate_arn != "" ? "sni-only" : null
+    minimum_protocol_version       = var.frontend_acm_certificate_arn != "" ? "TLSv1.2_2021" : null
   }
 }
 
-# CloudFront Function: rewrite all paths to index.html for SPA routing
+# CloudFront Function: apex → www redirect + SPA routing.
+# Runs on viewer-request. Apex hosts (no "www.") return a 301 to www so we have
+# a single canonical origin — fixes the CORS mismatch where Lambdas only allow
+# https://www.<domain>. Paths without a file extension fall through to index.html
+# for client-side React Router.
 resource "aws_cloudfront_function" "spa_rewrite" {
   name    = "${var.prefix}-spa-rewrite"
   runtime = "cloudfront-js-2.0"
   publish = true
 
   code = <<-EOF
+    var APEX = '${var.domain_name}';
+    var WWW  = 'www.${var.domain_name}';
+
     function handler(event) {
       var request = event.request;
+      var host = request.headers.host && request.headers.host.value;
+
+      // Canonicalize apex → www (only fires when a custom domain is in use)
+      if (APEX && host === APEX) {
+        var qs = request.querystring && Object.keys(request.querystring).length
+          ? '?' + Object.keys(request.querystring).map(function (k) {
+              var v = request.querystring[k].value;
+              return encodeURIComponent(k) + '=' + encodeURIComponent(v);
+            }).join('&')
+          : '';
+        return {
+          statusCode: 301,
+          statusDescription: 'Moved Permanently',
+          headers: { location: { value: 'https://' + WWW + request.uri + qs } }
+        };
+      }
+
+      // SPA routing: paths with a file extension pass through; everything else
+      // is served as index.html so React Router can handle it client-side.
       var uri = request.uri;
-      // If the URI has a file extension, pass through (static asset)
       if (uri.match(/\.[a-zA-Z0-9]+$/)) {
         return request;
       }
-      // All other paths → index.html (React Router handles client-side)
       request.uri = '/index.html';
       return request;
     }
@@ -184,6 +210,7 @@ resource "aws_cloudfront_distribution" "media" {
   is_ipv6_enabled = true
   comment         = "${var.prefix} property images"
   price_class     = "PriceClass_All"
+  aliases         = var.media_aliases
 
   origin {
     domain_name              = var.media_bucket_regional_domain
@@ -209,7 +236,10 @@ resource "aws_cloudfront_distribution" "media" {
   }
 
   viewer_certificate {
-    cloudfront_default_certificate = true
+    cloudfront_default_certificate = var.media_acm_certificate_arn == ""
+    acm_certificate_arn            = var.media_acm_certificate_arn != "" ? var.media_acm_certificate_arn : null
+    ssl_support_method             = var.media_acm_certificate_arn != "" ? "sni-only" : null
+    minimum_protocol_version       = var.media_acm_certificate_arn != "" ? "TLSv1.2_2021" : null
   }
 }
 
@@ -217,9 +247,9 @@ resource "aws_cloudfront_distribution" "media" {
 
 data "aws_iam_policy_document" "frontend_bucket" {
   statement {
-    sid     = "AllowCloudFrontServicePrincipal"
-    effect  = "Allow"
-    actions = ["s3:GetObject"]
+    sid       = "AllowCloudFrontServicePrincipal"
+    effect    = "Allow"
+    actions   = ["s3:GetObject"]
     resources = ["arn:aws:s3:::${var.frontend_bucket_id}/*"]
     principals {
       type        = "Service"
@@ -240,9 +270,9 @@ resource "aws_s3_bucket_policy" "frontend" {
 
 data "aws_iam_policy_document" "media_bucket" {
   statement {
-    sid     = "AllowCloudFrontServicePrincipal"
-    effect  = "Allow"
-    actions = ["s3:GetObject"]
+    sid       = "AllowCloudFrontServicePrincipal"
+    effect    = "Allow"
+    actions   = ["s3:GetObject"]
     resources = ["arn:aws:s3:::${var.media_bucket_id}/*"]
     principals {
       type        = "Service"

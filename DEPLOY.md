@@ -32,35 +32,44 @@ aws configure --profile satcdc
 
 ### Step 1 — Bootstrap Terraform state backend
 
-Run once manually before any `terraform init`. These resources are intentionally outside Terraform's own state.
+Run once **per AWS account** (each environment lives in its own account) before any `terraform init`. These resources are intentionally outside Terraform's own state.
+
+| Env | Profile | Account |
+|---|---|---|
+| dev | `satcdc` | `471112765470` |
+| prod | `paa` | `981861585198` |
+
+Locking uses native S3 conditional writes (`use_lockfile = true` in `infrastructure/backend.tf`), which requires Terraform >= 1.10. No DynamoDB lock table is needed.
 
 ```bash
+# Set PROFILE for the account you're bootstrapping: satcdc (dev) or paa (prod)
+PROFILE=paa
+ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text --profile $PROFILE)
+BUCKET=auction-properties-tf-state-$ACCOUNT_ID
+
 # S3 state bucket
 aws s3api create-bucket \
-  --bucket auction-properties-tf-state-$(aws sts get-caller-identity --query Account --output text) \
+  --bucket $BUCKET \
   --region ap-south-1 \
   --create-bucket-configuration LocationConstraint=ap-south-1 \
-  --profile satcdc
+  --profile $PROFILE
 
 aws s3api put-bucket-versioning \
-  --bucket auction-properties-tf-state-$(aws sts get-caller-identity --query Account --output text) \
+  --bucket $BUCKET \
   --versioning-configuration Status=Enabled \
-  --profile satcdc
+  --profile $PROFILE
 
 aws s3api put-bucket-encryption \
-  --bucket auction-properties-tf-state-$(aws sts get-caller-identity --query Account --output text) \
+  --bucket $BUCKET \
   --server-side-encryption-configuration \
-    '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}' \
-  --profile satcdc
+    '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"},"BucketKeyEnabled":true}]}' \
+  --profile $PROFILE
 
-# DynamoDB lock table
-aws dynamodb create-table \
-  --table-name auction-properties-tf-locks \
-  --attribute-definitions AttributeName=LockID,AttributeType=S \
-  --key-schema AttributeName=LockID,KeyType=HASH \
-  --billing-mode PAY_PER_REQUEST \
-  --region ap-south-1 \
-  --profile satcdc
+aws s3api put-public-access-block \
+  --bucket $BUCKET \
+  --public-access-block-configuration \
+    BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true \
+  --profile $PROFILE
 ```
 
 ### Step 2 — Configure Google OAuth (optional)

@@ -4,7 +4,7 @@ variable "handler" {
   default = "handler.handler"
 }
 variable "source_dir" { type = string }
-variable "role_arn"   { type = string }
+variable "role_arn" { type = string }
 variable "runtime" {
   type    = string
   default = "python3.12"

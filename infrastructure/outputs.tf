@@ -57,3 +57,13 @@ output "ses_dkim_tokens" {
   description = "SES DKIM CNAME record values — add to DNS (3 records)"
   value       = module.ses.dkim_tokens
 }
+
+output "frontend_url" {
+  description = "Public URL for the React SPA (custom domain if configured, otherwise *.cloudfront.net)"
+  value       = local.use_custom_domain ? "https://www.${var.domain_name}" : "https://${module.cloudfront.frontend_distribution_domain}"
+}
+
+output "media_url" {
+  description = "Public URL for the media CDN (custom domain if configured, otherwise *.cloudfront.net)"
+  value       = local.use_custom_domain ? "https://cdn.${var.domain_name}" : "https://${module.cloudfront.media_distribution_domain}"
+}

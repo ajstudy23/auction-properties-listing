@@ -10,4 +10,4 @@ Disallow: /profile
 Disallow: /broker/
 Disallow: /portfolio
 
-Sitemap: https://www.auctionproperties.in/sitemap.xml
+Sitemap: https://www.primeauctionadvisory.com/sitemap.xml

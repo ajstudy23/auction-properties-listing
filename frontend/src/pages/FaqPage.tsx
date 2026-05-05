@@ -6,7 +6,7 @@ const FAQS = [
   {
     category: 'General',
     items: [
-      { q: 'What is AuctionProperties.in?', a: 'AuctionProperties.in is a listing platform that aggregates bank auction property notices from across India. We make it easy to discover, track, and enquire about properties being auctioned by banks and financial institutions.' },
+      { q: 'What is PrimeAuctionAdvisory?', a: 'PrimeAuctionAdvisory is a listing platform that aggregates bank auction property notices from across India. We make it easy to discover, track, and enquire about properties being auctioned by banks and financial institutions.' },
       { q: 'Is it free to browse properties?', a: 'Yes, browsing all property listings is completely free. Creating a free account gives you additional features like saving properties, receiving search alerts, and downloading auction documents.' },
       { q: 'Are these properties verified?', a: 'Properties are listed based on official bank auction notices. We verify the source of each listing, but buyers are strongly advised to conduct their own due diligence before participating in any auction.' },
     ],
@@ -33,7 +33,7 @@ const FAQS = [
     items: [
       { q: 'Why should I create an account?', a: 'A free account lets you save properties to a watchlist, set up email alerts for new matching listings, access and download auction documents, and send enquiries about specific properties.' },
       { q: 'How do I submit a property (for brokers)?', a: 'If you are a registered broker on our platform, you can submit property details for review via the broker dashboard. Our team will review and publish the listing within 24 hours.' },
-      { q: 'How do I contact support?', a: 'You can reach us at hello@auctionproperties.in or use the contact form on our Contact page. We respond within 24 hours on business days.' },
+      { q: 'How do I contact support?', a: 'You can reach us at hello@primeauctionadvisory.com or use the contact form on our Contact page. We respond within 24 hours on business days.' },
     ],
   },
 ]

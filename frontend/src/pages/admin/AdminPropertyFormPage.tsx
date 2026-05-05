@@ -164,6 +164,8 @@ const schema = z.object({
   longitude:       z.preprocess((v) => (v == null || v === '' || (typeof v === 'number' && isNaN(v)) ? undefined : v), z.number().optional()),
   reserve_price:   z.number({ invalid_type_error: 'Enter reserve price' }).positive('Reserve price must be positive'),
   emd_amount:      z.preprocess((v) => (v == null || v === '' || (typeof v === 'number' && isNaN(v)) ? undefined : v), z.number().optional()),
+  market_price:           z.preprocess((v) => (v == null || v === '' || (typeof v === 'number' && isNaN(v)) ? undefined : v), z.number().positive().optional()),
+  expected_monthly_rent:  z.preprocess((v) => (v == null || v === '' || (typeof v === 'number' && isNaN(v)) ? undefined : v), z.number().positive().optional()),
   auction_date:    z.string().min(1, 'Auction date required'),
   auction_time:    z.string().optional(),
   auction_mode:    z.enum(['physical', 'online', 'sarfaesi']),
@@ -198,6 +200,20 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
 function FieldError({ msg }: { msg?: string }) {
   if (!msg) return null
   return <p className="mt-1 text-xs text-red-600">{msg}</p>
+}
+
+// Live-computed yield hint shown under the Expected Monthly Rent input.
+// Yield = (annual_rent / market_price) × 100 — only shown when both are present.
+function YieldHint({ marketPrice, rent }: { marketPrice?: number; rent?: number }) {
+  if (!marketPrice || !rent || marketPrice <= 0 || rent <= 0) {
+    return <p className="mt-1 text-xs text-slate-400">Approx yield is auto-computed when both fields are filled</p>
+  }
+  const yieldPct = (rent * 12 / marketPrice) * 100
+  return (
+    <p className="mt-1 text-xs text-emerald-600 font-medium">
+      Approx annual yield: {yieldPct.toFixed(2)}%
+    </p>
+  )
 }
 
 // Read-only derived field badge
@@ -282,6 +298,8 @@ export default function AdminPropertyFormPage() {
         longitude:           existing.longitude           ?? undefined,
         reserve_price:       existing.reserve_price,
         emd_amount:          existing.emd_amount          ?? undefined,
+        market_price:           existing.market_price            ?? undefined,
+        expected_monthly_rent:  existing.expected_monthly_rent   ?? undefined,
         auction_date:        existing.auction_date,
         auction_time:        existing.auction_time         ?? '',
         auction_mode:        existing.auction_mode         as FormData['auction_mode'],
@@ -705,6 +723,39 @@ export default function AdminPropertyFormPage() {
                   {...form.register('emd_amount', { valueAsNumber: true })}
                 />
               </div>
+            </div>
+          </div>
+
+          {/* Market Price + Expected Monthly Rent (with derived yield hint) */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="label">Market Price (₹) <span className="text-slate-400 font-normal">(optional)</span></label>
+              <div className="relative">
+                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400 text-sm">₹</span>
+                <input
+                  className="input pl-7"
+                  type="number"
+                  placeholder="6500000"
+                  {...form.register('market_price', { valueAsNumber: true })}
+                />
+              </div>
+              <p className="mt-1 text-xs text-slate-400">Estimated open-market value, used to compute approximate yield</p>
+            </div>
+            <div>
+              <label className="label">Expected Monthly Rent (₹) <span className="text-slate-400 font-normal">(optional)</span></label>
+              <div className="relative">
+                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400 text-sm">₹</span>
+                <input
+                  className="input pl-7"
+                  type="number"
+                  placeholder="25000"
+                  {...form.register('expected_monthly_rent', { valueAsNumber: true })}
+                />
+              </div>
+              <YieldHint
+                marketPrice={form.watch('market_price') as number | undefined}
+                rent={form.watch('expected_monthly_rent') as number | undefined}
+              />
             </div>
           </div>
 

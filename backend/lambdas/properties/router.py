@@ -8,13 +8,30 @@ from aws_lambda_powertools.event_handler.exceptions import NotFoundError as PtNo
 
 from handler import app
 from service import PropertyService
-from shared.auth import require_role, require_auth, get_user_id
+from shared.auth import require_role, require_auth, get_user_id, get_role
 from shared.constants import Role
 from shared.dynamodb import ok
 from shared.exceptions import ValidationError
 from shared.middleware import logger
 
 _svc = PropertyService()
+
+
+# Fields hidden from public callers — admins/super-admins see them in full.
+_PUBLIC_REDACTED_FIELDS = ("address",)
+
+
+def _redact_for_public(prop: dict) -> dict:
+    """Strip the street address from a property dict.
+
+    The full address is only meaningful for admins managing the listing; public
+    visitors get city/state/pincode which is enough to evaluate location.
+    """
+    return {k: v for k, v in prop.items() if k not in _PUBLIC_REDACTED_FIELDS}
+
+
+def _is_admin_viewer() -> bool:
+    return get_role() in (Role.ADMIN, Role.SUPER_ADMIN)
 
 
 # ── Health ─────────────────────────────────────────────────────────────────────
@@ -46,7 +63,7 @@ def list_property_types():
 @app.get("/v1/properties")
 def list_properties():
     params = app.current_event.query_string_parameters or {}
-    return _svc.list_properties(
+    result = _svc.list_properties(
         state_code   = params.get("state"),
         city_slug    = params.get("city"),
         property_type = params.get("type"),
@@ -61,11 +78,17 @@ def list_properties():
         limit        = min(_int(params.get("limit")) or 20, 100),
         sort_by      = params.get("sort_by", "auction_date"),
     )
+    if not _is_admin_viewer():
+        result["data"] = [_redact_for_public(p) for p in result.get("data", [])]
+    return result
 
 
 @app.get("/v1/properties/<property_id>")
 def get_property(property_id: str):
-    return ok(_svc.get_property(property_id))
+    prop = _svc.get_property(property_id)
+    if not _is_admin_viewer():
+        prop = _redact_for_public(prop)
+    return ok(prop)
 
 
 # ── Property images (public read, admin write) ─────────────────────────────────

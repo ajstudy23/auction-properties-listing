@@ -3,12 +3,12 @@ import { Link } from 'react-router-dom'
 export default function AboutPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-12">
-      <h1 className="text-3xl font-bold text-gray-900 mb-2">About AuctionProperties.in</h1>
+      <h1 className="text-3xl font-bold text-gray-900 mb-2">About PrimeAuctionAdvisory</h1>
       <p className="text-gray-500 mb-8">India's trusted platform for bank auction property listings</p>
 
       <div className="prose prose-gray max-w-none space-y-6 text-sm text-gray-700 leading-relaxed">
         <p>
-          <strong>AuctionProperties.in</strong> is a dedicated listing platform that aggregates bank auction property
+          <strong>PrimeAuctionAdvisory</strong> is a dedicated listing platform that aggregates bank auction property
           notices from across India, making it easy for buyers, investors, and brokers to discover, track,
           and enquire about properties being auctioned by banks and financial institutions.
         </p>

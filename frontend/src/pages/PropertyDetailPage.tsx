@@ -5,11 +5,11 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import api from '@/lib/api'
-import type { ApiResponse, Property } from '@/types'
+import type { ApiResponse, Property, PropertyDocument } from '@/types'
 import { formatINR, formatDate, daysUntil } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import Spinner from '@/components/ui/Spinner'
-import { X, ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react'
+import { X, ChevronLeft, ChevronRight, ZoomIn, Play } from 'lucide-react'
 import clsx from 'clsx'
 
 const enquirySchema = z.object({
@@ -27,16 +27,21 @@ const TYPE_COLOR: Record<string, string> = {
   vehicle: 'bg-amber-50 text-amber-600', other: 'bg-ink-100 text-ink-500',
 }
 
+type MediaItem = { type: 'image' | 'video'; url: string }
+
 // ── Lightbox ──────────────────────────────────────────────────────────────────
-function ImageLightbox({ images, initialIndex, onClose }: {
-  images: string[]; initialIndex: number; onClose: () => void
+function MediaLightbox({ media, initialIndex, onClose }: {
+  media: MediaItem[]; initialIndex: number; onClose: () => void
 }) {
   const [current, setCurrent] = useState(initialIndex)
-  const prev = useCallback(() => setCurrent(i => (i - 1 + images.length) % images.length), [images.length])
-  const next = useCallback(() => setCurrent(i => (i + 1) % images.length), [images.length])
+  const prev = useCallback(() => setCurrent(i => (i - 1 + media.length) % media.length), [media.length])
+  const next = useCallback(() => setCurrent(i => (i + 1) % media.length), [media.length])
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
+      // Don't hijack arrow keys while the user is interacting with a focused video player
+      const tag = (document.activeElement as HTMLElement | null)?.tagName
+      if (tag === 'VIDEO' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return
       if (e.key === 'Escape') onClose()
       if (e.key === 'ArrowLeft') prev()
       if (e.key === 'ArrowRight') next()
@@ -50,43 +55,70 @@ function ImageLightbox({ images, initialIndex, onClose }: {
     return () => { document.body.style.overflow = '' }
   }, [])
 
+  const item = media[current]
+
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95" onClick={onClose}>
       <button className="absolute top-4 right-4 rounded-full bg-white/10 p-2 text-white hover:bg-white/20 transition-colors z-10" onClick={onClose}>
         <X className="h-6 w-6" />
       </button>
       <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-black/50 text-white text-sm font-medium px-3 py-1 rounded-full">
-        {current + 1} / {images.length}
+        {current + 1} / {media.length}
       </div>
-      {images.length > 1 && (
+      {media.length > 1 && (
         <button className="absolute left-3 sm:left-6 rounded-full bg-white/10 p-3 text-white hover:bg-white/20 transition-colors z-10"
           onClick={e => { e.stopPropagation(); prev() }}>
           <ChevronLeft className="h-6 w-6" />
         </button>
       )}
       <div className="flex items-center justify-center w-full h-full px-16 sm:px-24" onClick={e => e.stopPropagation()}>
-        <img key={current} src={images[current]} alt={`Photo ${current + 1}`}
-          className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl select-none" draggable={false} />
+        {item?.type === 'image' ? (
+          <img key={current} src={item.url} alt={`Photo ${current + 1}`}
+            className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl select-none" draggable={false} />
+        ) : item?.type === 'video' ? (
+          <video key={item.url} src={item.url} controls autoPlay
+            className="max-w-full max-h-[85vh] rounded-lg shadow-2xl bg-black" />
+        ) : null}
       </div>
-      {images.length > 1 && (
+      {media.length > 1 && (
         <button className="absolute right-3 sm:right-6 rounded-full bg-white/10 p-3 text-white hover:bg-white/20 transition-colors z-10"
           onClick={e => { e.stopPropagation(); next() }}>
           <ChevronRight className="h-6 w-6" />
         </button>
       )}
-      {images.length > 1 && (
+      {media.length > 1 && (
         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 overflow-x-auto max-w-[90vw] px-2"
           onClick={e => e.stopPropagation()}>
-          {images.map((img, i) => (
+          {media.map((m, i) => (
             <button key={i} onClick={() => setCurrent(i)}
-              className={`flex-shrink-0 w-12 h-12 rounded-lg overflow-hidden border-2 transition-all ${
-                i === current ? 'border-white' : 'border-transparent opacity-50 hover:opacity-80'
-              }`}>
-              <img src={img} alt="" className="w-full h-full object-cover" />
+              className={clsx(
+                'relative flex-shrink-0 w-12 h-12 rounded-lg overflow-hidden border-2 transition-all',
+                i === current ? 'border-white' : 'border-transparent opacity-50 hover:opacity-80',
+              )}>
+              {m.type === 'image' ? (
+                <img src={m.url} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <>
+                  <video src={m.url} preload="metadata" muted playsInline className="w-full h-full object-cover bg-black" />
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                    <Play className="h-3.5 w-3.5 text-white drop-shadow" fill="white" />
+                  </div>
+                </>
+              )}
             </button>
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+// ── Investment Snapshot tile ───────────────────────────────────────────────────
+function SnapshotTile({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+  return (
+    <div className={clsx('rounded-lg p-3', accent ? 'bg-gold-50 border border-gold-200' : 'bg-ink-50')}>
+      <p className="text-[11px] uppercase tracking-wide text-ink-400 font-semibold">{label}</p>
+      <p className={clsx('text-sm sm:text-base font-bold mt-0.5', accent ? 'text-gold-700' : 'text-ink-900')}>{value}</p>
     </div>
   )
 }
@@ -128,7 +160,7 @@ export default function PropertyDetailPage() {
   const { isAuthenticated } = useAuthStore()
   const navigate = useNavigate()
   const qc = useQueryClient()
-  const [activeImage, setActiveImage] = useState(0)
+  const [activeIndex, setActiveIndex] = useState(0)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [enquirySent, setEnquirySent] = useState(false)
 
@@ -154,9 +186,13 @@ export default function PropertyDetailPage() {
     { onSuccess: () => qc.invalidateQueries('saved-property-ids') },
   )
 
-  const { mutate: getDocumentUrls, isLoading: isLoadingDocs } = useMutation(
-    async () => (await api.get<ApiResponse<{ key: string; url: string; name: string }[]>>(`/properties/${id}/documents`)).data.data,
-    { onSuccess: (docs) => { if (docs.length > 0) window.open(docs[0].url, '_blank') } },
+  // Pre-fetch signed download URLs for all documents on mount (auth gated).
+  // staleTime is < the 1h URL expiry so React Query refetches before they go stale.
+  type SignedDoc = PropertyDocument & { download_url: string; expires_in: number }
+  const { data: signedDocs, isLoading: isLoadingDocs } = useQuery(
+    ['property-docs', id],
+    async () => (await api.get<ApiResponse<SignedDoc[]>>(`/properties/${id}/documents`)).data.data,
+    { enabled: !!id && isAuthenticated, staleTime: 50 * 60 * 1000 },
   )
 
   const enquiryForm = useForm<EnquiryForm>({ resolver: zodResolver(enquirySchema) })
@@ -188,11 +224,17 @@ export default function PropertyDetailPage() {
   const daysLeft = daysUntil(property.auction_date)
   const isUrgent = daysLeft >= 0 && daysLeft <= 3
   const images   = property.images ?? []
+  const videos   = property.videos ?? []
+  const media: MediaItem[] = [
+    ...images.map(url => ({ type: 'image' as const, url })),
+    ...videos.map(url => ({ type: 'video' as const, url })),
+  ]
+  const current = media[activeIndex]
 
   return (
     <div className="min-h-screen bg-white">
-      {lightboxOpen && images.length > 0 && (
-        <ImageLightbox images={images} initialIndex={activeImage} onClose={() => setLightboxOpen(false)} />
+      {lightboxOpen && media.length > 0 && (
+        <MediaLightbox media={media} initialIndex={activeIndex} onClose={() => setLightboxOpen(false)} />
       )}
 
       {/* ── Breadcrumb ── */}
@@ -212,20 +254,21 @@ export default function PropertyDetailPage() {
           {/* ── LEFT column ── */}
           <div className="space-y-5 min-w-0">
 
-            {/* Image gallery */}
+            {/* Media gallery */}
             <div className="rounded-xl overflow-hidden border border-ink-100">
-              {/* Main image */}
+              {/* Main media */}
               <div
                 className={clsx(
-                  'relative overflow-hidden group cursor-pointer',
-                  images.length > 0 ? 'aspect-[16/9]' : 'aspect-[16/9] bg-ink-50',
+                  'relative overflow-hidden',
+                  media.length > 0 ? 'aspect-[16/9]' : 'aspect-[16/9] bg-ink-50',
+                  current?.type === 'image' && 'group cursor-pointer',
                 )}
-                onClick={() => images.length > 0 && setLightboxOpen(true)}
+                onClick={() => current?.type === 'image' && setLightboxOpen(true)}
               >
-                {images.length > 0 ? (
+                {current?.type === 'image' ? (
                   <>
                     <img
-                      src={images[activeImage]}
+                      src={current.url}
                       alt={property.title}
                       className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
                     />
@@ -236,62 +279,85 @@ export default function PropertyDetailPage() {
                         {images.length > 1 ? `View all ${images.length} photos` : 'View photo'}
                       </div>
                     </div>
-                    {/* Counter */}
-                    {images.length > 1 && (
-                      <div className="absolute bottom-3 right-3 bg-black/60 text-white text-xs font-medium px-2.5 py-1 rounded-full backdrop-blur-sm">
-                        {activeImage + 1} / {images.length}
-                      </div>
-                    )}
-                    {/* Nav arrows */}
-                    {images.length > 1 && (
-                      <>
-                        <button
-                          onClick={e => { e.stopPropagation(); setActiveImage(i => (i - 1 + images.length) % images.length) }}
-                          className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/40 hover:bg-black/60 p-2 text-white opacity-0 group-hover:opacity-100 transition-all"
-                        >
-                          <ChevronLeft className="h-5 w-5" />
-                        </button>
-                        <button
-                          onClick={e => { e.stopPropagation(); setActiveImage(i => (i + 1) % images.length) }}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/40 hover:bg-black/60 p-2 text-white opacity-0 group-hover:opacity-100 transition-all"
-                        >
-                          <ChevronRight className="h-5 w-5" />
-                        </button>
-                      </>
-                    )}
                   </>
+                ) : current?.type === 'video' ? (
+                  <video
+                    key={current.url}
+                    src={current.url}
+                    controls
+                    preload="metadata"
+                    className="w-full h-full object-contain bg-ink-900"
+                  />
                 ) : (
                   <div className="flex flex-col items-center justify-center h-full gap-3 text-ink-300">
                     <svg className="h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1}
                         d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
                     </svg>
-                    <span className="text-sm">No photos available</span>
+                    <span className="text-sm">No media available</span>
                   </div>
+                )}
+                {/* Counter */}
+                {media.length > 1 && current && (
+                  <div className="absolute bottom-3 right-3 bg-black/60 text-white text-xs font-medium px-2.5 py-1 rounded-full backdrop-blur-sm pointer-events-none">
+                    {activeIndex + 1} / {media.length}
+                  </div>
+                )}
+                {/* Nav arrows — always visible (no hover-only, so they work on touch) */}
+                {media.length > 1 && current && (
+                  <>
+                    <button
+                      onClick={e => { e.stopPropagation(); setActiveIndex(i => (i - 1 + media.length) % media.length) }}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/40 hover:bg-black/60 p-2 text-white transition-colors z-10"
+                    >
+                      <ChevronLeft className="h-5 w-5" />
+                    </button>
+                    <button
+                      onClick={e => { e.stopPropagation(); setActiveIndex(i => (i + 1) % media.length) }}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/40 hover:bg-black/60 p-2 text-white transition-colors z-10"
+                    >
+                      <ChevronRight className="h-5 w-5" />
+                    </button>
+                  </>
                 )}
               </div>
 
               {/* Thumbnail strip */}
-              {images.length > 1 && (
+              {media.length > 1 && (
                 <div className="flex gap-2 p-3 bg-ink-50 overflow-x-auto">
-                  {images.slice(0, 8).map((img, i) => (
+                  {media.slice(0, 8).map((item, i) => (
                     <button
                       key={i}
-                      onClick={() => setActiveImage(i)}
+                      onClick={() => setActiveIndex(i)}
                       className={clsx(
-                        'flex-shrink-0 w-[60px] h-[60px] sm:w-[72px] sm:h-[72px] rounded-lg overflow-hidden border-2 transition-all',
-                        i === activeImage ? 'border-primary ring-2 ring-primary/20' : 'border-transparent opacity-60 hover:opacity-100',
+                        'relative flex-shrink-0 w-[60px] h-[60px] sm:w-[72px] sm:h-[72px] rounded-lg overflow-hidden border-2 transition-all',
+                        i === activeIndex ? 'border-primary ring-2 ring-primary/20' : 'border-transparent opacity-60 hover:opacity-100',
                       )}
                     >
-                      <img src={img} alt="" className="w-full h-full object-cover" />
+                      {item.type === 'image' ? (
+                        <img src={item.url} alt="" className="w-full h-full object-cover" />
+                      ) : (
+                        <>
+                          <video
+                            src={item.url}
+                            preload="metadata"
+                            muted
+                            playsInline
+                            className="w-full h-full object-cover bg-ink-900"
+                          />
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                            <Play className="h-5 w-5 text-white drop-shadow" fill="white" />
+                          </div>
+                        </>
+                      )}
                     </button>
                   ))}
-                  {images.length > 8 && (
+                  {media.length > 8 && (
                     <button
                       onClick={() => setLightboxOpen(true)}
                       className="flex-shrink-0 w-[60px] h-[60px] sm:w-[72px] sm:h-[72px] rounded-lg border-2 border-dashed border-ink-200 flex items-center justify-center text-xs text-ink-400 hover:border-primary hover:text-primary transition-colors"
                     >
-                      +{images.length - 8}
+                      +{media.length - 8}
                     </button>
                   )}
                 </div>
@@ -346,6 +412,28 @@ export default function PropertyDetailPage() {
               )}
             </div>
 
+            {/* Investment Snapshot */}
+            <div className="rounded-xl border border-ink-100 bg-white p-4 sm:p-5">
+              <h2 className="text-xs font-semibold text-ink-400 uppercase tracking-wider mb-3">Investment Snapshot</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <SnapshotTile label="Reserve Price" value={formatINR(property.reserve_price)} />
+                {property.market_price != null && (
+                  <SnapshotTile label="Market Price" value={formatINR(property.market_price)} />
+                )}
+                {property.expected_monthly_rent != null && (
+                  <SnapshotTile label="Expected Rent" value={`${formatINR(property.expected_monthly_rent)}/mo`} />
+                )}
+                {(() => {
+                  const mp = property.market_price
+                  const rent = property.expected_monthly_rent
+                  if (!mp || !rent || mp <= 0) return null
+                  const yieldPct = (rent * 12 / mp) * 100
+                  return <SnapshotTile label="Approx Yield" value={`${yieldPct.toFixed(2)}% p.a.`} accent />
+                })()}
+                <SnapshotTile label="Auction Date" value={formatDate(property.auction_date)} />
+              </div>
+            </div>
+
             {/* Property details */}
             <div className="rounded-xl border border-ink-100 bg-white overflow-hidden">
               <div className="px-5 py-3.5 border-b border-ink-100 bg-ink-50">
@@ -387,27 +475,34 @@ export default function PropertyDetailPage() {
                 </div>
                 <div className="p-4 space-y-2">
                   {isAuthenticated ? (
-                    property.documents.map((doc) => (
-                      <button
-                        key={doc.key}
-                        onClick={() => getDocumentUrls()}
-                        disabled={isLoadingDocs}
-                        className="flex items-center gap-3 w-full text-left px-4 py-3 rounded-lg border border-ink-100 hover:border-primary hover:bg-primary-50 transition-all group"
-                      >
-                        <div className="w-8 h-8 rounded-lg bg-primary-50 flex items-center justify-center flex-shrink-0">
-                          <svg className="h-4 w-4 text-primary" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" />
+                    isLoadingDocs ? (
+                      <div className="flex items-center justify-center gap-2 px-4 py-6 text-sm text-ink-400">
+                        <Spinner className="h-4 w-4" /> Preparing downloads…
+                      </div>
+                    ) : (
+                      (signedDocs ?? []).map((doc) => (
+                        <a
+                          key={doc.key}
+                          href={doc.download_url}
+                          download={doc.name}
+                          rel="noopener"
+                          className="flex items-center gap-3 w-full text-left px-4 py-3 rounded-lg border border-ink-100 hover:border-primary hover:bg-primary-50 transition-all group"
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-primary-50 flex items-center justify-center flex-shrink-0">
+                            <svg className="h-4 w-4 text-primary" fill="currentColor" viewBox="0 0 24 24">
+                              <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" />
+                            </svg>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium text-ink-900 truncate group-hover:text-primary transition-colors">{doc.name}</p>
+                            <p className="text-xs text-ink-400 capitalize">{doc.doc_type}</p>
+                          </div>
+                          <svg className="h-4 w-4 text-ink-300 group-hover:text-primary transition-colors flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                           </svg>
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-ink-900 truncate group-hover:text-primary transition-colors">{doc.name}</p>
-                          <p className="text-xs text-ink-400 capitalize">{doc.doc_type}</p>
-                        </div>
-                        <svg className="h-4 w-4 text-ink-300 group-hover:text-primary transition-colors flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                        </svg>
-                      </button>
-                    ))
+                        </a>
+                      ))
+                    )
                   ) : (
                     <div className="bg-gold-50 border border-gold-200 rounded-lg px-4 py-3 text-sm text-ink-700">
                       <Link to={`/auth/login?return=/properties/${id}`} className="text-primary font-semibold hover:underline">

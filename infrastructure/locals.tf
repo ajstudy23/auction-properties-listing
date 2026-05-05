@@ -13,14 +13,14 @@ locals {
 
   # Lambda source directories (relative to infrastructure/ for archive_file)
   lambda_src = {
-    properties          = "../backend/lambdas/properties"
-    users               = "../backend/lambdas/users"
-    enquiries           = "../backend/lambdas/enquiries"
-    submissions         = "../backend/lambdas/submissions"
-    admin               = "../backend/lambdas/admin"
-    post_confirmation   = "../backend/lambdas/triggers/post_confirmation"
-    ses_bounce          = "../backend/lambdas/triggers/ses_bounce"
-    custom_auth         = "../backend/lambdas/triggers/custom_auth_challenge"
+    properties        = "../backend/lambdas/properties"
+    users             = "../backend/lambdas/users"
+    enquiries         = "../backend/lambdas/enquiries"
+    submissions       = "../backend/lambdas/submissions"
+    admin             = "../backend/lambdas/admin"
+    post_confirmation = "../backend/lambdas/triggers/post_confirmation"
+    ses_bounce        = "../backend/lambdas/triggers/ses_bounce"
+    custom_auth       = "../backend/lambdas/triggers/custom_auth_challenge"
   }
 
   # Layer source (built by `make build-layer`)

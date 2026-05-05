@@ -8,7 +8,7 @@ export default function DisclaimerPage() {
         <div className="rounded-xl bg-amber-50 border border-amber-200 px-5 py-4">
           <p className="text-sm font-semibold text-amber-800">Important Notice</p>
           <p className="text-sm text-amber-700 mt-1">
-            AuctionProperties.in is an information platform only. We do not conduct auctions, facilitate
+            PrimeAuctionAdvisory is an information platform only. We do not conduct auctions, facilitate
             property transactions, or provide legal or financial advice. Always consult qualified professionals
             before participating in any bank auction.
           </p>
@@ -21,7 +21,7 @@ export default function DisclaimerPage() {
 
         <section>
           <h2 className="text-base font-bold text-gray-900 mb-2">No Warranty on Listings</h2>
-          <p>All property listings are sourced from publicly available bank auction notices. We do not independently verify property titles, encumbrances, physical condition, or legal status. Auction dates, reserve prices, and other details may change without notice. AuctionProperties.in makes no representation as to the accuracy, completeness, or currentness of any listing.</p>
+          <p>All property listings are sourced from publicly available bank auction notices. We do not independently verify property titles, encumbrances, physical condition, or legal status. Auction dates, reserve prices, and other details may change without notice. PrimeAuctionAdvisory makes no representation as to the accuracy, completeness, or currentness of any listing.</p>
         </section>
 
         <section>
@@ -43,7 +43,7 @@ export default function DisclaimerPage() {
 
         <section>
           <h2 className="text-base font-bold text-gray-900 mb-2">Limitation of Liability</h2>
-          <p>AuctionProperties.in and its operators shall not be liable for any loss, damage, or expense arising from reliance on information on this Platform, participation in any auction, or any decision made based on information accessed through this Platform.</p>
+          <p>PrimeAuctionAdvisory and its operators shall not be liable for any loss, damage, or expense arising from reliance on information on this Platform, participation in any auction, or any decision made based on information accessed through this Platform.</p>
         </section>
       </div>
     </div>

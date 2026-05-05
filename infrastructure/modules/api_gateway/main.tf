@@ -39,11 +39,11 @@ resource "aws_api_gateway_rest_api" "main" {
 # ── Cognito Authorizer ─────────────────────────────────────────────────────────
 
 resource "aws_api_gateway_authorizer" "cognito" {
-  name                   = "cognito"
-  rest_api_id            = aws_api_gateway_rest_api.main.id
-  type                   = "COGNITO_USER_POOLS"
-  provider_arns          = [var.cognito_user_pool_arn]
-  identity_source        = "method.request.header.Authorization"
+  name                             = "cognito"
+  rest_api_id                      = aws_api_gateway_rest_api.main.id
+  type                             = "COGNITO_USER_POOLS"
+  provider_arns                    = [var.cognito_user_pool_arn]
+  identity_source                  = "method.request.header.Authorization"
   authorizer_result_ttl_in_seconds = 300
 }
 
@@ -61,14 +61,14 @@ locals {
   # auth = NONE: Lambda handles all auth internally (role checks via require_role())
   # auth = COGNITO_USER_POOLS: Gateway pre-validates JWT (admin has no public endpoints)
   routes = {
-    properties   = { path = "properties",   invoke_arn = var.lambda_integrations.properties,  auth = "NONE" }
-    users        = { path = "users",        invoke_arn = var.lambda_integrations.users,        auth = "NONE" }
-    enquiries    = { path = "enquiries",    invoke_arn = var.lambda_integrations.enquiries,    auth = "NONE" }
-    submissions  = { path = "submissions",  invoke_arn = var.lambda_integrations.submissions,  auth = "NONE" }
-    admin        = { path = "admin",        invoke_arn = var.lambda_integrations.admin,        auth = "COGNITO_USER_POOLS" }
-    meta         = { path = "meta",         invoke_arn = var.lambda_integrations.properties,   auth = "NONE" }
-    health       = { path = "health",       invoke_arn = var.lambda_integrations.properties,   auth = "NONE" }
-    featureflags = { path = "feature-flags", invoke_arn = var.lambda_integrations.admin,       auth = "NONE" }
+    properties   = { path = "properties", invoke_arn = var.lambda_integrations.properties, auth = "NONE" }
+    users        = { path = "users", invoke_arn = var.lambda_integrations.users, auth = "NONE" }
+    enquiries    = { path = "enquiries", invoke_arn = var.lambda_integrations.enquiries, auth = "NONE" }
+    submissions  = { path = "submissions", invoke_arn = var.lambda_integrations.submissions, auth = "NONE" }
+    admin        = { path = "admin", invoke_arn = var.lambda_integrations.admin, auth = "COGNITO_USER_POOLS" }
+    meta         = { path = "meta", invoke_arn = var.lambda_integrations.properties, auth = "NONE" }
+    health       = { path = "health", invoke_arn = var.lambda_integrations.properties, auth = "NONE" }
+    featureflags = { path = "feature-flags", invoke_arn = var.lambda_integrations.admin, auth = "NONE" }
   }
 }
 
@@ -252,7 +252,7 @@ resource "aws_api_gateway_usage_plan" "main" {
 
   throttle_settings {
     burst_limit = var.env == "prod" ? 1000 : 100
-    rate_limit  = var.env == "prod" ? 500  : 50
+    rate_limit  = var.env == "prod" ? 500 : 50
   }
 }
 

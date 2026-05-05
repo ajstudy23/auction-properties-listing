@@ -7,12 +7,12 @@ export default function TermsPage() {
       <div className="space-y-6 text-sm text-gray-700 leading-relaxed">
         <section>
           <h2 className="text-base font-bold text-gray-900 mb-2">1. Acceptance of Terms</h2>
-          <p>By accessing or using AuctionProperties.in ("the Platform"), you agree to be bound by these Terms of Service. If you do not agree, please do not use the Platform.</p>
+          <p>By accessing or using PrimeAuctionAdvisory ("the Platform"), you agree to be bound by these Terms of Service. If you do not agree, please do not use the Platform.</p>
         </section>
 
         <section>
           <h2 className="text-base font-bold text-gray-900 mb-2">2. Nature of the Platform</h2>
-          <p>AuctionProperties.in is an information aggregation and listing platform only. We are not a bank, financial institution, auctioneer, real estate agent, or legal authority. We do not conduct auctions, facilitate transactions, or take any responsibility for the outcome of any auction.</p>
+          <p>PrimeAuctionAdvisory is an information aggregation and listing platform only. We are not a bank, financial institution, auctioneer, real estate agent, or legal authority. We do not conduct auctions, facilitate transactions, or take any responsibility for the outcome of any auction.</p>
         </section>
 
         <section>
@@ -47,7 +47,7 @@ export default function TermsPage() {
 
         <section>
           <h2 className="text-base font-bold text-gray-900 mb-2">9. Contact</h2>
-          <p>For any questions about these Terms, contact us at <a href="mailto:hello@auctionproperties.in" className="text-primary hover:underline">hello@auctionproperties.in</a>.</p>
+          <p>For any questions about these Terms, contact us at <a href="mailto:hello@primeauctionadvisory.com" className="text-primary hover:underline">hello@primeauctionadvisory.com</a>.</p>
         </section>
       </div>
     </div>

@@ -33,7 +33,14 @@ AWS_PROFILE=satcdc make tf-plan ENV=dev
 
 **Terraform working directory:** `infrastructure/`
 
-**State backend:** S3 bucket `auction-properties-tf-state-471112765470`, DynamoDB lock table `auction-properties-tf-locks` — both in `ap-south-1`. These are bootstrapped manually once and are not managed by Terraform.
+**State backend:** Each environment lives in its own AWS account with its own state bucket in `ap-south-1`:
+
+| Env | Profile | Account | State bucket |
+|---|---|---|---|
+| dev | `satcdc` | `471112765470` | `auction-properties-tf-state-471112765470` |
+| prod | `paa` | `981861585198` | `auction-properties-tf-state-981861585198` |
+
+Locking uses native S3 conditional writes (`use_lockfile = true` in `infrastructure/backend.tf`), requires Terraform >= 1.10 — no DynamoDB lock table. Buckets are bootstrapped manually once per account and are not managed by Terraform. Always pair `AWS_PROFILE=` with the matching `ENV=`.
 
 **Environments:** `dev`, `staging`, `prod` — fully isolated. Always default to `dev` unless told otherwise.
 

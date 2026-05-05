@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from urllib.parse import quote
 
 import boto3
 from botocore.config import Config
@@ -70,14 +71,23 @@ def presigned_put(object_key: str, content_type: str, expires: int = UPLOAD_EXPI
     )
 
 
-def presigned_get(object_key: str, expires: int = DOWNLOAD_EXPIRES) -> str:
-    """Generate a presigned GET URL for document download (time-limited)."""
+def presigned_get(object_key: str, expires: int = DOWNLOAD_EXPIRES, download_filename: str | None = None) -> str:
+    """Generate a presigned GET URL for document download (time-limited).
+
+    If download_filename is provided, S3 returns a Content-Disposition: attachment
+    header so the browser saves the file with that name instead of rendering it
+    inline (matters for PDFs, which Chrome/Firefox preview by default).
+    """
+    params: dict = {
+        "Bucket": MEDIA_BUCKET,
+        "Key": object_key,
+    }
+    if download_filename:
+        # RFC 5987 filename* handles unicode/spaces/quotes safely
+        params["ResponseContentDisposition"] = f"attachment; filename*=UTF-8''{quote(download_filename)}"
     return _s3.generate_presigned_url(
         "get_object",
-        Params={
-            "Bucket": MEDIA_BUCKET,
-            "Key": object_key,
-        },
+        Params=params,
         ExpiresIn=expires,
     )
 

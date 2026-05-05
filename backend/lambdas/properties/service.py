@@ -199,7 +199,7 @@ class PropertyService:
         return [
             {
                 **doc,
-                "download_url": presigned_get(doc["key"]),
+                "download_url": presigned_get(doc["key"], download_filename=doc.get("name")),
                 "expires_in": DOWNLOAD_EXPIRES,
             }
             for doc in docs
@@ -266,7 +266,7 @@ class PropertyService:
         }
 
         # Convert numeric fields to Decimal for DynamoDB
-        for field in ("reserve_price", "emd_amount", "area_sqft"):
+        for field in ("reserve_price", "emd_amount", "market_price", "expected_monthly_rent", "area_sqft"):
             if item.get(field) is not None:
                 item[field] = to_decimal(item[field])
 
@@ -298,8 +298,8 @@ class PropertyService:
         updates.update(gsi4(status, auction_date, property_id))
 
         # Convert numeric fields to Decimal for DynamoDB (floats not supported)
-        for field in ("reserve_price", "emd_amount", "area_sqft", "floor",
-                      "property_age_years", "latitude", "longitude"):
+        for field in ("reserve_price", "emd_amount", "market_price", "expected_monthly_rent",
+                      "area_sqft", "floor", "property_age_years", "latitude", "longitude"):
             if updates.get(field) is not None:
                 updates[field] = to_decimal(updates[field])
 

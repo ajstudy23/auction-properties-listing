@@ -86,9 +86,9 @@ data "aws_iam_policy_document" "s3_media" {
   }
 
   statement {
-    sid     = "MediaBucketList"
-    effect  = "Allow"
-    actions = ["s3:ListBucket"]
+    sid       = "MediaBucketList"
+    effect    = "Allow"
+    actions   = ["s3:ListBucket"]
     resources = [var.media_bucket_arn]
   }
 }

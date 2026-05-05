@@ -41,7 +41,7 @@ const FAQS = [
     a: 'EMD is a refundable security deposit (typically 10% of reserve price) paid upfront to participate in the auction. It is returned to unsuccessful bidders and adjusted against the sale price for the winner.',
   },
   {
-    q: 'Is AuctionProperties.in the auctioneer?',
+    q: 'Is PrimeAuctionAdvisory the auctioneer?',
     a: 'No. We are a listing and information platform only. All auctions are conducted by the respective banks. You must register directly with the bank to participate in any auction.',
   },
   {

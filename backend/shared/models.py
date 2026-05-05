@@ -52,6 +52,8 @@ class PropertyBase(BaseEntity):
     longitude: Optional[float]        = None
     reserve_price: int                = Field(gt=0)
     emd_amount: Optional[int]         = Field(default=None, gt=0)
+    market_price: Optional[int]       = Field(default=None, gt=0)            # estimated open-market value (INR)
+    expected_monthly_rent: Optional[int] = Field(default=None, gt=0)         # INR per month
     auction_date: date
     auction_time: Optional[str]       = None
     auction_mode: AuctionMode
@@ -74,6 +76,8 @@ class PropertyUpdate(BaseEntity):
     sub_type: Optional[AssetSubType]  = None
     reserve_price: Optional[int]      = None
     emd_amount: Optional[int]         = None
+    market_price: Optional[int]       = None
+    expected_monthly_rent: Optional[int] = None
     auction_date: Optional[date]      = None
     auction_time: Optional[str]       = None
     auction_mode: Optional[AuctionMode] = None

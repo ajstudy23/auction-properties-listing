@@ -10,9 +10,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'robots.txt'],
       manifest: {
-        name: 'Auction Properties',
-        short_name: 'AuctionProp',
-        description: 'Real Estate Auction Platform',
+        name: 'PrimeAuctionAdvisory',
+        short_name: 'PrimeAuction',
+        description: 'Bank Auction Property Discovery — India',
         theme_color: '#1e3a8a',
         background_color: '#ffffff',
         display: 'standalone',

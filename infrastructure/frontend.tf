@@ -24,6 +24,14 @@ locals {
   ]))
 }
 
+locals {
+  # Public URLs the SPA is served from. When a custom domain is configured we
+  # use it (so OAuth redirect URIs match what's whitelisted in Cognito);
+  # otherwise fall back to the CloudFront-assigned hostnames.
+  frontend_public_url = local.use_custom_domain ? "https://www.${var.domain_name}" : "https://${module.cloudfront.frontend_distribution_domain}"
+  media_public_url    = local.use_custom_domain ? "https://cdn.${var.domain_name}" : "https://${module.cloudfront.media_distribution_domain}"
+}
+
 resource "null_resource" "frontend_deploy" {
   triggers = {
     # Rebuild when source or config files change
@@ -35,8 +43,8 @@ resource "null_resource" "frontend_deploy" {
     user_pool_id    = module.cognito.user_pool_id
     app_client_id   = module.cognito.user_pool_client_id
     cognito_domain  = module.cognito.hosted_ui_domain
-    media_cdn       = module.cloudfront.media_distribution_domain
-    frontend_domain = module.cloudfront.frontend_distribution_domain
+    media_cdn       = local.media_public_url
+    frontend_url    = local.frontend_public_url
     distribution_id = module.cloudfront.frontend_distribution_id
     bucket          = module.s3.frontend_bucket_name
   }
@@ -53,9 +61,9 @@ resource "null_resource" "frontend_deploy" {
         'VITE_COGNITO_USER_POOL_ID=${module.cognito.user_pool_id}' \
         'VITE_COGNITO_CLIENT_ID=${module.cognito.user_pool_client_id}' \
         'VITE_COGNITO_DOMAIN=${module.cognito.hosted_ui_domain}' \
-        'VITE_MEDIA_CDN=https://${module.cloudfront.media_distribution_domain}' \
-        'VITE_COGNITO_REDIRECT_SIGN_IN=https://${module.cloudfront.frontend_distribution_domain}/auth/callback' \
-        'VITE_COGNITO_REDIRECT_SIGN_OUT=https://${module.cloudfront.frontend_distribution_domain}/' \
+        'VITE_MEDIA_CDN=${local.media_public_url}' \
+        'VITE_COGNITO_REDIRECT_SIGN_IN=${local.frontend_public_url}/auth/callback' \
+        'VITE_COGNITO_REDIRECT_SIGN_OUT=${local.frontend_public_url}/' \
         'VITE_ENV=${var.env}' \
         > .env.production
 
